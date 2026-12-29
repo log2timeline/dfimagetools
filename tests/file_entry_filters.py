@@ -73,12 +73,16 @@ class DateTimeFileEntryFilterTest(test_lib.BaseTestCase):
             start_time_string="2023-01-01 00:00:00",
             end_time_string="2023-02-01 00:00:00",
         )
+        test_filter.AddDateTimeRange("ctime", end_time_string="2023-02-01 00:00:00")
 
-        self.assertEqual(len(test_filter.Describe()), 2)
+        self.assertEqual(len(test_filter.Describe()), 3)
 
     def testAddDateTimeRangeInvalidTimeValue(self):
         """Tests the AddDateTimeRange function with an invalid time value."""
         test_filter = file_entry_filters.DateTimeFileEntryFilter()
+
+        with self.assertRaises(ValueError):
+            test_filter.AddDateTimeRange(123, start_time_string="2023-01-01 00:00:00")
 
         with self.assertRaises(ValueError):
             test_filter.AddDateTimeRange(
@@ -131,6 +135,9 @@ class DateTimeFileEntryFilterTest(test_lib.BaseTestCase):
 
         self.assertFalse(test_filter.Matches(test_file_entry))
 
+        self._SetAccessTime(test_file_entry, "2022-12-01 00:00:00")
+        self.assertFalse(test_filter.Matches(test_file_entry))
+
     def testMatchesNoTimestamp(self):
         """Tests the Matches function if the file entry has no timestamp."""
         test_filter = file_entry_filters.DateTimeFileEntryFilter()
@@ -151,6 +158,9 @@ class DateTimeFileEntryFilterTest(test_lib.BaseTestCase):
 
         test_file_entry = FakeFileEntry()
         self.assertIsNone(test_filter.Matches(test_file_entry))
+
+        empty_filter = file_entry_filters.ExtensionsFileEntryFilter([])
+        self.assertEqual(empty_filter.Describe(), [])
 
 
 class ExtensionsFileEntryFilterTest(test_lib.BaseTestCase):
@@ -186,6 +196,9 @@ class ExtensionsFileEntryFilterTest(test_lib.BaseTestCase):
         test_file_entry = FakeFileEntry()
         self.assertIsNone(test_filter.Matches(test_file_entry))
 
+        empty_filter = file_entry_filters.ExtensionsFileEntryFilter([])
+        self.assertEqual(empty_filter.Describe(), [])
+
 
 class NamesFileEntryFilterTest(test_lib.BaseTestCase):
     """Tests for the names file entry filter."""
@@ -205,6 +218,9 @@ class NamesFileEntryFilterTest(test_lib.BaseTestCase):
         # A directory entry is not matched by a names filter.
         test_file_entry = FakeFileEntry(name="NTUSER.DAT", is_file=False)
         self.assertFalse(test_filter.Matches(test_file_entry))
+
+        empty_filter = file_entry_filters.NamesFileEntryFilter([])
+        self.assertEqual(empty_filter.Describe(), [])
 
 
 class FileEntryFilterCollectionTest(test_lib.BaseTestCase):

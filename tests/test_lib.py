@@ -21,7 +21,7 @@ class BaseTestCase(unittest.TestCase):
     maxDiff = None
 
     def _assertSubFileEntries(self, file_entry, expected_sub_file_entry_names):
-        """Asserts that sub file entries have match the expected names.
+        """Asserts that sub file entries match the expected names.
 
         Args:
           file_entry (FileEntry): file entry.

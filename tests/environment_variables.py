@@ -42,6 +42,47 @@ class WindowsEnvironmentVariablesCollectorTest(shared_test_lib.BaseTestCase):
 
         registry = dfwinreg_registry.WinRegistry()
         registry.MapFile(key_path_prefix, registry_file)
+
+        software_prefix = "HKEY_LOCAL_MACHINE\\Software"
+        software_file = dfwinreg_fake.FakeWinRegistryFile(
+            key_path_prefix=software_prefix
+        )
+
+        profile_key = dfwinreg_fake.FakeWinRegistryKey("ProfileList")
+        profile_key.AddValue(
+            dfwinreg_fake.FakeWinRegistryValue(
+                "ProgramData",
+                data="C:\\ProgramData".encode("utf-16-le"),
+                data_type=dfwinreg_definitions.REG_SZ,
+            )
+        )
+        software_file.AddKeyByPath(
+            "\\Microsoft\\Windows NT\\CurrentVersion", profile_key
+        )
+
+        win_nt_key = software_file.GetKeyByPath(
+            "\\Microsoft\\Windows NT\\CurrentVersion"
+        )
+        win_nt_key.AddValue(
+            dfwinreg_fake.FakeWinRegistryValue(
+                "SystemRoot",
+                data="C:\\Windows".encode("utf-16-le"),
+                data_type=dfwinreg_definitions.REG_SZ,
+            )
+        )
+
+        win_key = dfwinreg_fake.FakeWinRegistryKey("CurrentVersion")
+        win_key.AddValue(
+            dfwinreg_fake.FakeWinRegistryValue(
+                "ProgramFilesDir",
+                data="C:\\Program Files".encode("utf-16-le"),
+                data_type=dfwinreg_definitions.REG_SZ,
+            )
+        )
+        software_file.AddKeyByPath("\\Microsoft\\Windows", win_key)
+
+        software_file.Open(None)
+        registry.MapFile(software_prefix, software_file)
         return registry
 
     def testCollect(self):
@@ -51,12 +92,16 @@ class WindowsEnvironmentVariablesCollectorTest(shared_test_lib.BaseTestCase):
         collector_object = environment_variables.WindowsEnvironmentVariablesCollector()
 
         test_results = list(collector_object.Collect(registry))
-        self.assertEqual(len(test_results), 1)
-
-        environment_variable = test_results[0]
-        self.assertIsNotNone(environment_variable)
-        self.assertEqual(environment_variable.name, "%TEMP%")
-        self.assertEqual(environment_variable.value, "%SystemRoot%\\TEMP")
+        variables = {var.name: var.value for var in test_results}
+        self.assertEqual(
+            variables,
+            {
+                "%TEMP%": "%SystemRoot%\\TEMP",
+                "%ProgramData%": "C:\\ProgramData",
+                "%ProgramFiles%": "C:\\Program Files",
+                "%SystemRoot%": "C:\\Windows",
+            },
+        )
 
     def testCollectEmpty(self):
         """Tests the Collect function on an empty Registry."""
