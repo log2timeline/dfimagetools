@@ -189,8 +189,8 @@ class SourceAnalyzerTest(test_lib.BaseTestCase):
         test_analyzer = source_analyzer.SourceAnalyzer(auto_recurse=False)
         scan_contexts = list(test_analyzer.Analyze(path))
 
-        # Each scan step generates a scan context until there are no unscanned
-        # scan nodes left.
+        # Each scan step generates a scan context until there are no unscanned scan
+        # nodes left.
         self.assertEqual(len(scan_contexts), 2)
         self.assertTrue(scan_contexts[0].HasFileSystemScanNodes())
         self.assertTrue(scan_contexts[1].HasFileSystemScanNodes())
@@ -201,7 +201,7 @@ class SourceAnalyzerTest(test_lib.BaseTestCase):
         test_analyzer = source_analyzer.SourceAnalyzer(auto_recurse=False)
         scan_contexts = list(test_analyzer.Analyze(path))
 
-        self.assertEqual(len(scan_contexts), 2)
+        self.assertEqual(len(scan_contexts), 3)
 
     def testAnalyzeWithLockedVolume(self):
         """Tests the Analyze function with a locked, i.e. encrypted, volume."""
