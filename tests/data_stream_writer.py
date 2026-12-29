@@ -64,6 +64,28 @@ class DataStreamWriterTest(test_lib.BaseTestCase):
         ]
     )
 
+    def _GetPasswordsFileEntry(self):
+        """Retrieves the passwords.txt file entry from image.qcow2.
+
+        Returns:
+          dfvfs.FileEntry: file entry.
+        """
+        path = self._GetTestFilePath(["image.qcow2"])
+        self._SkipIfPathNotExists(path)
+
+        path_spec = path_spec_factory.Factory.NewPathSpec(
+            dfvfs_definitions.TYPE_INDICATOR_OS, location=path
+        )
+        path_spec = path_spec_factory.Factory.NewPathSpec(
+            dfvfs_definitions.TYPE_INDICATOR_QCOW, parent=path_spec
+        )
+        path_spec = path_spec_factory.Factory.NewPathSpec(
+            dfvfs_definitions.TYPE_INDICATOR_TSK,
+            location="/passwords.txt",
+            parent=path_spec,
+        )
+        return resolver.Resolver.OpenFileEntry(path_spec)
+
     def testGetDisplayPath(self):
         """Tests the GetDisplayPath function."""
         test_data_stream_writer = data_stream_writer.DataStreamWriter()
@@ -201,22 +223,7 @@ class DataStreamWriterTest(test_lib.BaseTestCase):
 
     def testCalculateHash(self):
         """Tests the CalculateHash function."""
-        path = self._GetTestFilePath(["image.qcow2"])
-        self._SkipIfPathNotExists(path)
-
-        path_spec = path_spec_factory.Factory.NewPathSpec(
-            dfvfs_definitions.TYPE_INDICATOR_OS, location=path
-        )
-        path_spec = path_spec_factory.Factory.NewPathSpec(
-            dfvfs_definitions.TYPE_INDICATOR_QCOW, parent=path_spec
-        )
-        path_spec = path_spec_factory.Factory.NewPathSpec(
-            dfvfs_definitions.TYPE_INDICATOR_TSK,
-            location="/passwords.txt",
-            parent=path_spec,
-        )
-
-        file_entry = resolver.Resolver.OpenFileEntry(path_spec)
+        file_entry = self._GetPasswordsFileEntry()
 
         test_data_stream_writer = data_stream_writer.DataStreamWriter()
         hash_value = test_data_stream_writer.CalculateHash(file_entry, "")
@@ -229,28 +236,6 @@ class DataStreamWriterTest(test_lib.BaseTestCase):
         missing_entry.GetFileObject.return_value = None
         with self.assertRaises(OSError):
             test_data_stream_writer.CalculateHash(missing_entry, "")
-
-    def _GetPasswordsFileEntry(self):
-        """Retrieves the passwords.txt file entry from image.qcow2.
-
-        Returns:
-          dfvfs.FileEntry: file entry.
-        """
-        path = self._GetTestFilePath(["image.qcow2"])
-        self._SkipIfPathNotExists(path)
-
-        path_spec = path_spec_factory.Factory.NewPathSpec(
-            dfvfs_definitions.TYPE_INDICATOR_OS, location=path
-        )
-        path_spec = path_spec_factory.Factory.NewPathSpec(
-            dfvfs_definitions.TYPE_INDICATOR_QCOW, parent=path_spec
-        )
-        path_spec = path_spec_factory.Factory.NewPathSpec(
-            dfvfs_definitions.TYPE_INDICATOR_TSK,
-            location="/passwords.txt",
-            parent=path_spec,
-        )
-        return resolver.Resolver.OpenFileEntry(path_spec)
 
     def testCalculateHashAndReadData(self):
         """Tests the CalculateHashAndReadData function."""
@@ -273,6 +258,28 @@ class DataStreamWriterTest(test_lib.BaseTestCase):
 
         self.assertEqual(hash_value, expected_hash)
         self.assertIsNotNone(file_object)
+        self.assertIsNone(file_data)
+
+    def testCalculateHashAndReadDataBufferSize(self):
+        """Tests the CalculateHashAndReadData function around the read buffer size."""
+        test_data_stream_writer = _SmallBufferDataStreamWriter()
+
+        # A data stream of exactly the read buffer size is retained.
+        data = b"0123456789abcdef"
+        file_entry = _FakeFileEntry(io.BytesIO(data))
+        hash_value, _, file_data = test_data_stream_writer.CalculateHashAndReadData(
+            file_entry, ""
+        )
+        self.assertEqual(hash_value, hashlib.sha256(data).hexdigest())
+        self.assertEqual(file_data, data)
+
+        # A data stream of 1 byte more than the read buffer size is not.
+        data = b"0123456789abcdefg"
+        file_entry = _FakeFileEntry(io.BytesIO(data))
+        hash_value, _, file_data = test_data_stream_writer.CalculateHashAndReadData(
+            file_entry, ""
+        )
+        self.assertEqual(hash_value, hashlib.sha256(data).hexdigest())
         self.assertIsNone(file_data)
 
     def testCalculateHashAndReadDataEmpty(self):
@@ -317,6 +324,21 @@ class DataStreamWriterTest(test_lib.BaseTestCase):
                     written_data = destination_file_object.read()
 
             self.assertEqual(written_data, self._FILE_DATA)
+
+    def testWriteFileObjectWithData(self):
+        """Tests the WriteFileObject function does not read retained data again."""
+        test_data_stream_writer = data_stream_writer.DataStreamWriter()
+
+        with test_lib.TempDirectory() as temp_directory:
+            destination_path = os.path.join(temp_directory, "passwords.txt")
+            test_data_stream_writer.WriteFileObject(
+                None, destination_path, data=self._FILE_DATA
+            )
+
+            with open(destination_path, "rb") as file_object:
+                file_data = file_object.read()
+
+        self.assertEqual(file_data, self._FILE_DATA)
 
     def testWriteFileObjectEmpty(self):
         """Tests the WriteFileObject function with an empty data stream."""
