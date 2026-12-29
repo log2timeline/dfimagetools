@@ -5,6 +5,7 @@ import hashlib
 import io
 import os
 import unittest
+from unittest import mock
 
 from dfvfs.lib import definitions as dfvfs_definitions
 from dfvfs.resolver import resolver
@@ -81,6 +82,12 @@ class DataStreamWriterTest(test_lib.BaseTestCase):
         )
         self.assertEqual(sanitized_path, "passwords.txt")
 
+        # Empty path segments are skipped.
+        sanitized_path = test_data_stream_writer.GetSanitizedPath(
+            ["", "passwords.txt"], "", ""
+        )
+        self.assertEqual(sanitized_path, "passwords.txt")
+
     def testGetSanitizedPathWithTraversalSegments(self):
         """Tests the GetSanitizedPath function with path traversal segments."""
         test_data_stream_writer = data_stream_writer.DataStreamWriter()
@@ -122,6 +129,37 @@ class DataStreamWriterTest(test_lib.BaseTestCase):
                 test_data_stream_writer.GetSanitizedPath(
                     ["link", "passwords.txt"], "", target_path
                 )
+
+    def testIsPathContained(self):
+        """Tests the _IsPathContained function."""
+        test_data_stream_writer = data_stream_writer.DataStreamWriter()
+
+        with test_lib.TempDirectory() as temp_directory:
+            target_path = os.path.join(temp_directory, "target")
+            os.makedirs(target_path)
+
+            # Test twice to ensure the cached normalized target path is used
+            # consistently.
+            for _ in range(2):
+                result = test_data_stream_writer._IsPathContained(
+                    target_path, os.path.join(target_path, "passwords.txt")
+                )
+                self.assertTrue(result)
+
+                result = test_data_stream_writer._IsPathContained(
+                    target_path, target_path
+                )
+                self.assertTrue(result)
+
+                result = test_data_stream_writer._IsPathContained(
+                    target_path, os.path.join(temp_directory, "passwords.txt")
+                )
+                self.assertFalse(result)
+
+            self.assertEqual(
+                test_data_stream_writer._normalized_target_paths,
+                {target_path: os.path.realpath(target_path)},
+            )
 
     def testWriteDataStream(self):
         """Tests the WriteDataStream function."""
@@ -185,6 +223,12 @@ class DataStreamWriterTest(test_lib.BaseTestCase):
 
         expected_hash = hashlib.sha256(self._FILE_DATA).hexdigest()
         self.assertEqual(hash_value, expected_hash)
+
+        # Missing file object raises OSError.
+        missing_entry = mock.Mock()
+        missing_entry.GetFileObject.return_value = None
+        with self.assertRaises(OSError):
+            test_data_stream_writer.CalculateHash(missing_entry, "")
 
     def _GetPasswordsFileEntry(self):
         """Retrieves the passwords.txt file entry from image.qcow2.
