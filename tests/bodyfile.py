@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Tests for the helper to generating bodyfile entries."""
+"""Tests for the helper for generating bodyfile entries."""
 
 import random
 import unittest
+from unittest import mock
 
 from dfdatetime import definitions as dfdatetime_definitions
 from dfdatetime import filetime as dfdatetime_filetime
@@ -50,6 +51,24 @@ class BodyfileGeneratorTest(test_lib.BaseTestCase):
 
         mode_string = test_bodyfile_generator._GetModeString(0xC000)
         self.assertEqual(mode_string, "s---------")
+
+        mode_string = test_bodyfile_generator._GetModeString(0o100644)
+        self.assertEqual(mode_string, "-rw-r--r--")
+
+        # Test with cached mode string.
+        mode_string = test_bodyfile_generator._GetModeString(0o100644)
+        self.assertEqual(mode_string, "-rw-r--r--")
+
+        # Test with set-user-ID, set-group-ID and sticky bits.
+        mode_string = test_bodyfile_generator._GetModeString(0o47755)
+        self.assertEqual(mode_string, "drwxr-xr-x")
+
+        # Test with bits outside the 16-bit mode.
+        mode_string = test_bodyfile_generator._GetModeString(0x10000 | 0o40755)
+        self.assertEqual(mode_string, "drwxr-xr-x")
+
+        mode_string = test_bodyfile_generator._GetModeString(0x10000 | 0o100644)
+        self.assertEqual(mode_string, "-rw-r--r--")
 
     def _GetExpectedTimestamp(self, test_bodyfile_generator, date_time):
         """Retrieves the expected bodyfile timestamp representation.
@@ -227,6 +246,63 @@ class BodyfileGeneratorTest(test_lib.BaseTestCase):
 
         self.assertEqual(len(bodyfile_entries), len(expected_bodyfile_entries))
         self.assertEqual(bodyfile_entries, expected_bodyfile_entries)
+
+    def testGetEntriesWithFATAndSymlinks(self):
+        """Tests GetEntries with FAT file entries and POSIX/special symlinks."""
+        generator = bodyfile.BodyfileGenerator(use_original_md5=True)
+
+        # FAT entry with file_attribute_flags and inode number.
+        fat_entry = mock.Mock()
+        fat_entry.type_indicator = dfvfs_definitions.TYPE_INDICATOR_FAT
+        fat_entry.entry_type = dfvfs_definitions.FILE_ENTRY_TYPE_FILE
+        fat_entry.GetFATFileEntry.return_value = mock.Mock(file_attribute_flags=None)
+        fat_entry.GetStatAttribute.return_value = mock.Mock(
+            inode_number=0x200, owner_identifier=None, group_identifier=None, mode=0
+        )
+        fat_entry.access_time = None
+        fat_entry.creation_time = None
+        fat_entry.change_time = None
+        fat_entry.modification_time = None
+        fat_entry.IsRoot.return_value = False
+        fat_entry.link = None
+        fat_entry.size = 10
+        fat_entry.data_streams = []
+        fat_entry.attributes = []
+
+        entries = list(generator.GetEntries(fat_entry, ["", "file.txt"]))
+        self.assertEqual(entries, ["0|/file.txt|0x200|-rwxrwxrwx|||10||||"])
+
+        # Entry with inode_number=None and special/POSIX symlink targets.
+        for link_target, expected_link in (
+            (".", "."),
+            ("..", ".."),
+            ("/", "/"),
+            ("/usr/./bin//python", "/usr/bin/python"),
+        ):
+            link_entry = mock.Mock()
+            link_entry.type_indicator = dfvfs_definitions.TYPE_INDICATOR_EXT
+            link_entry.entry_type = dfvfs_definitions.FILE_ENTRY_TYPE_LINK
+            link_entry.GetStatAttribute.return_value = mock.Mock(
+                inode_number=None,
+                owner_identifier=None,
+                group_identifier=None,
+                mode=0o120777,
+            )
+            link_entry.access_time = None
+            link_entry.creation_time = None
+            link_entry.change_time = None
+            link_entry.modification_time = None
+            link_entry.IsRoot.return_value = False
+            link_entry.link = link_target
+            link_entry.size = 0
+            link_entry.data_streams = []
+            link_entry.attributes = []
+
+            entries = list(generator.GetEntries(link_entry, ["", "mylink"]))
+            self.assertEqual(
+                entries,
+                [f"0|/mylink -> {expected_link:s}||lrwxrwxrwx|||0||||"],
+            )
 
 
 if __name__ == "__main__":

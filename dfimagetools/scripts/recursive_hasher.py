@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Console script to recursive hash data streams."""
+"""Console script to recursively hash data streams."""
 
 import argparse
 import logging
@@ -13,7 +13,7 @@ from dfimagetools.helpers import command_line
 
 
 def Main():
-    """Entry point for console script to recursive hash data streams.
+    """Entry point for console script to recursively hash data streams.
 
     Returns:
       int: exit code that is provided to sys.exit().
