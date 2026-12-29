@@ -45,7 +45,7 @@ class SourceAnalyzer:
           dfvfs.SourceScannerContext: the source scanner context.
 
         Raises:
-          RuntimeError: if the source path does not exists, or if the source path
+          RuntimeError: if the source path does not exist, or if the source path
               is not a file or directory, or if the format of or within the source
               file is not supported.
         """
