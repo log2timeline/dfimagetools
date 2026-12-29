@@ -70,7 +70,7 @@ class DataStreamWriter:
     def GetSanitizedPath(
         self, source_path_segments, source_data_stream_name, target_path
     ):
-        """Retrieves sanitized a path.
+        """Retrieves a sanitized path.
 
         This function replaces non-printable and other invalid path characters with
         an underscore "_".

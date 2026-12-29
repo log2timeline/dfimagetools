@@ -42,7 +42,7 @@ class PathResolver:
             if not isinstance(attribute_value, str):
                 continue
 
-            # Make the attribute name is in upper case and without the leading and
+            # Make sure the attribute name is in upper case and without the leading and
             # trailing %-characters.
             attribute_name = environment_variable.name.upper()
             if (
@@ -270,7 +270,7 @@ class PathResolver:
         directories and subdirectories.
 
         By default the maximum recursion depth is 10 subdirectories, a numeric
-        values after the globstar, such as "**5", can be used to define the maximum
+        value after the globstar, such as "**5", can be used to define the maximum
         recursion depth.
 
         Args:
@@ -316,7 +316,7 @@ class PathResolver:
                     logging.warning(
                         (
                             f'Globstar "{path_segment:s}" in path "{path:s}" '
-                            f"exceeds recursion maximum recursion depth, limiting to: "
+                            f"exceeds maximum recursion depth, limiting to: "
                             f"{self._GLOBSTAR_RECURSION_LIMIT:d}."
                         )
                     )

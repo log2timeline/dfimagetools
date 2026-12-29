@@ -20,7 +20,7 @@ class RecursiveHasher:
     # The default read buffer size.
     _READ_BUFFER_SIZE = 16 * 1024 * 1024
 
-    # List of tuple that contain:
+    # List of tuples that contain:
     #    tuple: full path represented as a tuple of path segments
     #    str: data stream name
     _PATHS_TO_IGNORE = frozenset([(("$BadClus",), "$Bad")])
@@ -101,7 +101,7 @@ class RecursiveHasher:
                 self._escape_characters
             )
             error_message = (
-                f"Unable to open path specification:\n{path_specification_string:s}"
+                f"Unable to open path specification:\n{path_specification_string:s} "
                 f"with error: {exception!s}"
             )
             if self._stop_on_error:
@@ -142,7 +142,7 @@ class RecursiveHasher:
         return display_path or "/"
 
     def CalculateHashesFileEntry(self, file_entry, path_segments):
-        """Recursive calculates hashes starting with the file entry.
+        """Recursively calculates hashes starting with the file entry.
 
         Args:
           file_entry (dfvfs.FileEntry): file entry.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the helper to generating bodyfile entries."""
+"""Tests for the helper for generating bodyfile entries."""
 
 import unittest
 
