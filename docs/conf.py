@@ -103,7 +103,7 @@ def RunSphinxAPIDoc(app):
 
     Args:
       app (sphinx.application.Sphinx): Sphinx application. Required by the
-          the Sphinx event callback API.
+          Sphinx event callback API.
     """
     current_directory = os.path.abspath(os.path.dirname(__file__))
     module_path = os.path.join(current_directory, "..", "dfimagetools")
