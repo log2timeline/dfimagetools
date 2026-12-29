@@ -37,7 +37,7 @@ def AddStorageMediaImageCLIArguments(argument_parser):
         dest="credentials",
         metavar="TYPE:DATA",
         help=(
-            f"Define a credentials that can be used to unlock encrypted "
+            f"Define a credential that can be used to unlock encrypted "
             f"volumes e.g. BitLocker. A credential is defined as type:data "
             f'e.g. "password:BDE-test". Supported credential types are: '
             f"{credential_types:s}. Binary key data is expected to be passed "

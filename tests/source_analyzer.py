@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the helper to volumes and file systems in a storage media image."""
+"""Tests for the helper to analyze volumes and file systems in a storage media image."""
 
 import io
 import unittest

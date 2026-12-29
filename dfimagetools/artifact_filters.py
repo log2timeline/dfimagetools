@@ -25,7 +25,7 @@ class ArtifactDefinitionFiltersGenerator:
               definitions registry.
           environment_variables (Optional[list[EnvironmentVariable]]): environment
               variables.
-          user_accounts (Optional[list[UserAccount]]]): user accounts.
+          user_accounts (Optional[list[UserAccount]]): user accounts.
         """
         super().__init__()
         self._artifacts_registry = artifacts_registry

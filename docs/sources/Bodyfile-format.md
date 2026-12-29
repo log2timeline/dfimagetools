@@ -1,7 +1,7 @@
 # Bodyfile format
 
 The bodyfile (or body file) format is an output format, as far as known,
-introduced by introduced by the grave-robber tool of the The Coroner's Toolkit
+introduced by the grave-robber tool of The Coroner's Toolkit
 (TCT) and was adopted by the SleuthKit. SleuthKit tools such as fls or ils, use
 a bodyfile for intermediate storage. These bodyfiles are then provided as
 input to the mactime tool.
@@ -23,7 +23,7 @@ An extended bodyfile version 3 consists of:
 ## Comment lines
 
 The [SleuthKit](https://wiki.sleuthkit.org/Body-file/) defines a line that
-start with `#` as comment. The extended bodyfile version 3 format uses comment
+starts with `#` as comment. The extended bodyfile version 3 format uses comment
 lines to identify the format and store metadata.
 
 Therefore the first line of an extended bodyfile version 3 is used to uniquely
@@ -35,7 +35,7 @@ identify the format and must contain:
 
 ## Values lines
 
-A values line consists of with 11 pipe-character ('|') delimited values. The
+A values line consists of 11 pipe-character ('|') delimited values. The
 [SleuthKit](https://wiki.sleuthkit.org/Body-file/) defines these values as:
 
 ```
@@ -116,7 +116,7 @@ volumes at once.
 
 ### Inode value
 
-The inode value contains an unique identifier of the file entry within the file
+The inode value contains a unique identifier of the file entry within the file
 system, which for some file systems is the inode number.
 
 For the dfVFS FAT back-end the offset, relative to the start of the volume, to
@@ -171,7 +171,7 @@ Time values are provided as a number of seconds since January 1, 1970 00:00:00
 A fraction of second is provided if the original time value has a higher
 [datetime value granularity](https://dfdatetime.readthedocs.io/en/latest/sources/Date-and-time-values.html#terminology).
 
-Note that a time value of 0 represent not-set or that the original time value,
+Note that a time value of 0 represents not-set or that the original time value,
 before conversion to POSIX time, was 0.
 
 ## Also see
