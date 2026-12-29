@@ -43,26 +43,31 @@ class BodyfileGenerator:
     }
 
     # Date time value types that can be formatted directly from their integer
-    # timestamp, as a tuple of native precision, number of timestamp units per
-    # second and the timestamp of the POSIX epoch (1970-01-01 00:00:00).
+    # timestamp, as a tuple of native precision, format string, number of
+    # timestamp units per second and the timestamp of the POSIX epoch
+    # (1970-01-01 00:00:00).
     _INTEGER_TIMESTAMP_TYPES = {
         dfdatetime_filetime.Filetime: (
             dfdatetime_definitions.PRECISION_100_NANOSECONDS,
+            "{0:d}.{1:07d}",
             10000000,
             116444736000000000,
         ),
         dfdatetime_posix_time.PosixTime: (
             dfdatetime_definitions.PRECISION_1_SECOND,
+            "{0:d}",
             1,
             0,
         ),
         dfdatetime_posix_time.PosixTimeInMicroseconds: (
             dfdatetime_definitions.PRECISION_1_MICROSECOND,
+            "{0:d}.{1:06d}",
             1000000,
             0,
         ),
         dfdatetime_posix_time.PosixTimeInNanoseconds: (
             dfdatetime_definitions.PRECISION_1_NANOSECOND,
+            "{0:d}.{1:09d}",
             1000000000,
             0,
         ),
@@ -160,23 +165,31 @@ class BodyfileGenerator:
         Returns:
           str: bodyfile timestamp representation of the date time value.
         """
-        if not date_time or date_time.timestamp == 0:
+        if not date_time:
+            return ""
+
+        timestamp = date_time.timestamp
+        if timestamp == 0:
             return ""
 
         integer_timestamp_type = self._INTEGER_TIMESTAMP_TYPES.get(type(date_time))
         if integer_timestamp_type:
-            precision, units_per_second, posix_epoch_timestamp = integer_timestamp_type
-            timestamp = date_time.timestamp
+            precision, format_string, units_per_second, posix_epoch_timestamp = (
+                integer_timestamp_type
+            )
             if (
                 date_time.precision == precision
                 and not date_time.time_zone_offset
                 and isinstance(timestamp, int)
                 and posix_epoch_timestamp <= timestamp <= self._UINT64_MAX
             ):
+                posix_timestamp = timestamp - posix_epoch_timestamp
+                if units_per_second == 1:
+                    return format_string.format(posix_timestamp)
+
                 posix_timestamp, fraction_of_second = divmod(
-                    timestamp - posix_epoch_timestamp, units_per_second
+                    posix_timestamp, units_per_second
                 )
-                format_string = self._TIMESTAMP_FORMAT_STRINGS.get(precision, "{0:d}")
                 return format_string.format(posix_timestamp, fraction_of_second)
 
         posix_timestamp, fraction_of_second = (

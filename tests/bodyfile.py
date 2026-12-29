@@ -170,6 +170,37 @@ class BodyfileGeneratorTest(test_lib.BaseTestCase):
         bodyfile_timestamp = test_bodyfile_generator._GetTimestamp(date_time)
         self.assertEqual(bodyfile_timestamp, "")
 
+    def testGetTimestampWithIntegerTimestamp(self):
+        """Tests the _GetTimestamp function formats integer timestamps directly."""
+        test_bodyfile_generator = bodyfile.BodyfileGenerator()
+
+        for date_time_class, timestamp, expected_timestamp in (
+            (dfdatetime_filetime.Filetime, 116444736000000000, "0.0000000"),
+            (dfdatetime_filetime.Filetime, 129824352530000001, "1337961653.0000001"),
+            (dfdatetime_posix_time.PosixTime, 1337961653, "1337961653"),
+            (
+                dfdatetime_posix_time.PosixTimeInMicroseconds,
+                1337961653000001,
+                "1337961653.000001",
+            ),
+            (
+                dfdatetime_posix_time.PosixTimeInNanoseconds,
+                1337961653000000001,
+                "1337961653.000000001",
+            ),
+        ):
+            date_time = date_time_class(timestamp=timestamp)
+
+            with mock.patch.object(
+                date_time_class,
+                "CopyToPosixTimestampWithFractionOfSecond",
+                return_value=(0, 0),
+            ) as mock_method:
+                bodyfile_timestamp = test_bodyfile_generator._GetTimestamp(date_time)
+
+            mock_method.assert_not_called()
+            self.assertEqual(bodyfile_timestamp, expected_timestamp)
+
     def testGetEntries(self):
         """Tests the GetEntries function."""
         path = self._GetTestFilePath(["image.qcow2"])
