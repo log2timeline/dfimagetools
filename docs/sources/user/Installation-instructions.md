@@ -3,7 +3,7 @@
 ## pip
 
 **Note that using pip outside virtualenv is not recommended since it ignores
-your systems package manager. If you aren't comfortable debugging package
+your system's package manager. If you aren't comfortable debugging package
 installation issues use virtualenv.**
 
 Create and activate a virtualenv:

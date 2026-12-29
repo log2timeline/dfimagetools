@@ -118,6 +118,19 @@ class PathResolverTest(test_lib.BaseTestCase):
         )
         self.assertEqual(path_segments, ["%SystemRoot%", "System32"])
 
+        # Test ProgramData fallback for ALLUSERSAPPDATA.
+        program_data_vars = [
+            resources.EnvironmentVariable(
+                case_sensitive=False,
+                name="%ProgramData%",
+                value="C:\\ProgramData",
+            )
+        ]
+        path_segments = test_resolver._ExpandEnvironmentVariablesInPathSegments(
+            ["%AllUsersAppData%", "App"], program_data_vars
+        )
+        self.assertEqual(path_segments, ["", "ProgramData", "App"])
+
     def testExpandUserDirectoryVariableInPathSegments(self):
         """Tests the _ExpandUserDirectoryVariableInPathSegments function."""
         test_resolver = path_resolver.PathResolver()
@@ -193,6 +206,25 @@ class PathResolverTest(test_lib.BaseTestCase):
         expected_expanded_paths = ["\\Temp\\%%users.userprofile%%"]
         self.assertEqual(expanded_paths, expected_expanded_paths)
 
+        # Empty path_segments returns empty list.
+        self.assertEqual(
+            test_resolver._ExpandUserDirectoryVariableInPathSegments(
+                [], "\\", user_accounts
+            ),
+            [],
+        )
+
+        # Trailing separator in user_directory does not double separators.
+        trailing_user = resources.UserAccount(
+            user_directory="C:\\Users\\Test1\\",
+            user_directory_path_separator="\\",
+            username="Test1",
+        )
+        expanded_paths = test_resolver._ExpandUserDirectoryVariableInPathSegments(
+            ["%%users.userprofile%%", "Profile"], "\\", [trailing_user]
+        )
+        self.assertEqual(expanded_paths, ["\\Users\\Test1\\Profile"])
+
     def testExpandUsersVariableInPathSegments(self):
         """Tests the _ExpandUsersVariableInPathSegments function."""
         test_resolver = path_resolver.PathResolver()
@@ -232,6 +264,11 @@ class PathResolverTest(test_lib.BaseTestCase):
 
         expected_expanded_paths = ["\\Windows"]
         self.assertEqual(sorted(expanded_paths), expected_expanded_paths)
+
+        self.assertEqual(
+            test_resolver._ExpandUsersVariableInPathSegments([], "\\", user_accounts),
+            [],
+        )
 
     def testIsWindowsDrivePathSegment(self):
         """Tests the _IsWindowsDrivePathSegment function."""
@@ -350,6 +387,10 @@ class PathResolverTest(test_lib.BaseTestCase):
         self.assertEqual(len(paths), 1)
 
         self.assertEqual(paths, ["/etc/sysconfig/**.exe"])
+
+        # Test globstar followed by trailing path segments.
+        paths = test_resolver.ExpandGlobStars("/etc/**2/conf", "/")
+        self.assertEqual(paths, ["/etc/*/conf", "/etc/*/*/conf"])
 
     def testExpandUsersVariable(self):
         """Tests the ExpandUsersVariable function."""

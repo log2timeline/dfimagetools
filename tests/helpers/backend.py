@@ -14,16 +14,16 @@ from tests import test_lib
 
 
 class SetDFVFSBackEndTest(test_lib.BaseTestCase):
-    """Tests for the SetDFVFSBackEnd functions."""
+    """Tests for the SetDFVFSBackEnd function."""
 
-    _PREFERRED_BACK_END_NAMES = [
+    _PREFERRED_BACK_END_NAMES = (
         "PREFERRED_APM_BACK_END",
         "PREFERRED_EXT_BACK_END",
         "PREFERRED_FAT_BACK_END",
         "PREFERRED_GPT_BACK_END",
         "PREFERRED_HFS_BACK_END",
         "PREFERRED_NTFS_BACK_END",
-    ]
+    )
 
     def setUp(self):
         """Saves the dfVFS preferred back-ends before each test."""
@@ -37,8 +37,9 @@ class SetDFVFSBackEndTest(test_lib.BaseTestCase):
         for name, value in self._preferred_back_ends.items():
             setattr(dfvfs_definitions, name, value)
 
-    def _AssertTSKBackEnd(self):
-        """Asserts that the TSK back-end is preferred."""
+    def testSetDFVFSBackEnd(self):
+        """Tests the SetDFVFSBackEnd function."""
+        backend.SetDFVFSBackEnd("TSK")
         self.assertEqual(
             dfvfs_definitions.PREFERRED_APM_BACK_END,
             dfvfs_definitions.TYPE_INDICATOR_TSK,
@@ -64,24 +65,61 @@ class SetDFVFSBackEndTest(test_lib.BaseTestCase):
             dfvfs_definitions.TYPE_INDICATOR_TSK,
         )
 
-    def testSetDFVFSBackEnd(self):
-        """Tests the SetDFVFSBackEnd function."""
-        backend.SetDFVFSBackEnd("TSK")
-        self._AssertTSKBackEnd()
+        backend.SetDFVFSBackEnd("APM")
+        self.assertEqual(
+            dfvfs_definitions.PREFERRED_APM_BACK_END,
+            dfvfs_definitions.TYPE_INDICATOR_APM,
+        )
 
-    def testSetDFVFSBackEndDeprecatedHelpers(self):
-        """Tests the deprecated SetDFVFSBackEnd function in helpers."""
-        with warnings.catch_warnings(record=True):
-            helpers.SetDFVFSBackEnd("TSK")
+        backend.SetDFVFSBackEnd("EXT")
+        self.assertEqual(
+            dfvfs_definitions.PREFERRED_EXT_BACK_END,
+            dfvfs_definitions.TYPE_INDICATOR_EXT,
+        )
 
-        self._AssertTSKBackEnd()
+        backend.SetDFVFSBackEnd("FAT")
+        self.assertEqual(
+            dfvfs_definitions.PREFERRED_FAT_BACK_END,
+            dfvfs_definitions.TYPE_INDICATOR_FAT,
+        )
 
-    def testSetDFVFSBackEndDeprecatedScripts(self):
-        """Tests the deprecated SetDFVFSBackEnd function in scripts."""
-        with warnings.catch_warnings(record=True):
-            scripts.SetDFVFSBackEnd("TSK")
+        backend.SetDFVFSBackEnd("GPT")
+        self.assertEqual(
+            dfvfs_definitions.PREFERRED_GPT_BACK_END,
+            dfvfs_definitions.TYPE_INDICATOR_GPT,
+        )
 
-        self._AssertTSKBackEnd()
+        backend.SetDFVFSBackEnd("HFS")
+        self.assertEqual(
+            dfvfs_definitions.PREFERRED_HFS_BACK_END,
+            dfvfs_definitions.TYPE_INDICATOR_HFS,
+        )
+
+        backend.SetDFVFSBackEnd("NTFS")
+        self.assertEqual(
+            dfvfs_definitions.PREFERRED_NTFS_BACK_END,
+            dfvfs_definitions.TYPE_INDICATOR_NTFS,
+        )
+
+        # Unsupported or None value leaves preferred back-ends unchanged.
+        backend.SetDFVFSBackEnd(None)
+        self.assertEqual(
+            dfvfs_definitions.PREFERRED_NTFS_BACK_END,
+            dfvfs_definitions.TYPE_INDICATOR_NTFS,
+        )
+
+    def testSetDFVFSBackEndDeprecated(self):
+        """Tests the deprecated SetDFVFSBackEnd functions."""
+        for module in (helpers, scripts):
+            backend.SetDFVFSBackEnd("EXT")
+
+            with warnings.catch_warnings(record=True):
+                module.SetDFVFSBackEnd("TSK")
+
+            self.assertEqual(
+                dfvfs_definitions.PREFERRED_EXT_BACK_END,
+                dfvfs_definitions.TYPE_INDICATOR_TSK,
+            )
 
 
 if __name__ == "__main__":
