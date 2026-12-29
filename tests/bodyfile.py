@@ -2,6 +2,7 @@
 """Tests for the helper for generating bodyfile entries."""
 
 import unittest
+from unittest import mock
 
 from dfvfs.lib import definitions as dfvfs_definitions
 from dfvfs.resolver import resolver
@@ -140,6 +141,63 @@ class BodyfileGeneratorTest(test_lib.BaseTestCase):
 
         self.assertEqual(len(bodyfile_entries), len(expected_bodyfile_entries))
         self.assertEqual(bodyfile_entries, expected_bodyfile_entries)
+
+    def testGetEntriesWithFATAndSymlinks(self):
+        """Tests GetEntries with FAT file entries and POSIX/special symlinks."""
+        generator = bodyfile.BodyfileGenerator(use_original_md5=True)
+
+        # FAT entry with file_attribute_flags and inode number.
+        fat_entry = mock.Mock()
+        fat_entry.type_indicator = dfvfs_definitions.TYPE_INDICATOR_FAT
+        fat_entry.entry_type = dfvfs_definitions.FILE_ENTRY_TYPE_FILE
+        fat_entry.GetFATFileEntry.return_value = mock.Mock(file_attribute_flags=None)
+        fat_entry.GetStatAttribute.return_value = mock.Mock(
+            inode_number=0x200, owner_identifier=None, group_identifier=None, mode=0
+        )
+        fat_entry.access_time = None
+        fat_entry.creation_time = None
+        fat_entry.change_time = None
+        fat_entry.modification_time = None
+        fat_entry.IsRoot.return_value = False
+        fat_entry.link = None
+        fat_entry.size = 10
+        fat_entry.data_streams = []
+        fat_entry.attributes = []
+
+        entries = list(generator.GetEntries(fat_entry, ["", "file.txt"]))
+        self.assertEqual(entries, ["0|/file.txt|0x200|-rwxrwxrwx|||10||||"])
+
+        # Entry with inode_number=None and special/POSIX symlink targets.
+        for link_target, expected_link in (
+            (".", "."),
+            ("..", ".."),
+            ("/", "/"),
+            ("/usr/./bin//python", "/usr/bin/python"),
+        ):
+            link_entry = mock.Mock()
+            link_entry.type_indicator = dfvfs_definitions.TYPE_INDICATOR_EXT
+            link_entry.entry_type = dfvfs_definitions.FILE_ENTRY_TYPE_LINK
+            link_entry.GetStatAttribute.return_value = mock.Mock(
+                inode_number=None,
+                owner_identifier=None,
+                group_identifier=None,
+                mode=0o120777,
+            )
+            link_entry.access_time = None
+            link_entry.creation_time = None
+            link_entry.change_time = None
+            link_entry.modification_time = None
+            link_entry.IsRoot.return_value = False
+            link_entry.link = link_target
+            link_entry.size = 0
+            link_entry.data_streams = []
+            link_entry.attributes = []
+
+            entries = list(generator.GetEntries(link_entry, ["", "mylink"]))
+            self.assertEqual(
+                entries,
+                [f"0|/mylink -> {expected_link:s}||lrwxrwxrwx|||0||||"],
+            )
 
 
 if __name__ == "__main__":

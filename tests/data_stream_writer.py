@@ -4,6 +4,7 @@
 import hashlib
 import os
 import unittest
+from unittest import mock
 
 from dfvfs.lib import definitions as dfvfs_definitions
 from dfvfs.resolver import resolver
@@ -46,6 +47,12 @@ class DataStreamWriterTest(test_lib.BaseTestCase):
 
         sanitized_path = test_data_stream_writer.GetSanitizedPath(
             ["passwords.txt"], "", ""
+        )
+        self.assertEqual(sanitized_path, "passwords.txt")
+
+        # Empty path segments are skipped.
+        sanitized_path = test_data_stream_writer.GetSanitizedPath(
+            ["", "passwords.txt"], "", ""
         )
         self.assertEqual(sanitized_path, "passwords.txt")
 
@@ -184,6 +191,12 @@ class DataStreamWriterTest(test_lib.BaseTestCase):
 
         expected_hash = hashlib.sha256(self._FILE_DATA).hexdigest()
         self.assertEqual(hash_value, expected_hash)
+
+        # Missing file object raises OSError.
+        missing_entry = mock.Mock()
+        missing_entry.GetFileObject.return_value = None
+        with self.assertRaises(OSError):
+            test_data_stream_writer.CalculateHash(missing_entry, "")
 
 
 if __name__ == "__main__":

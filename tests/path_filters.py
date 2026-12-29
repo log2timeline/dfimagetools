@@ -43,6 +43,12 @@ class PathFiltersGeneratorTest(test_lib.BaseTestCase):
 
         self.assertEqual(find_specs[0]._location_segments, expected_location_segments)
 
+        with self.assertRaises(ValueError):
+            path_filters.PathFiltersGenerator("")
+
+        with self.assertRaises(ValueError):
+            path_filters.PathFiltersGenerator("/p1")
+
 
 if __name__ == "__main__":
     unittest.main()
