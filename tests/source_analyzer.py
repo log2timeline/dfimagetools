@@ -2,6 +2,7 @@
 """Tests for the helper to analyze volumes and file systems in a storage media image."""
 
 import io
+import sys
 import unittest
 
 from dfvfs.credentials import luksde_credentials
@@ -336,6 +337,19 @@ class SourceAnalyzerTest(test_lib.BaseTestCase):
                 f"TSK: location: /testfile{expected_flag:s}",
                 output_file_object.getvalue(),
             )
+
+    def testOpenFileSystemAndOutput(self):
+        """Tests the _OpenFileSystem and _OpenOutput functions."""
+        test_analyzer = source_analyzer.SourceAnalyzer()
+        self.assertIs(test_analyzer._OpenOutput(), sys.stdout)
+
+        path = self._GetTestFilePath(["image.qcow2"])
+        self._SkipIfPathNotExists(path)
+        os_path_spec = path_spec_factory.Factory.NewPathSpec(
+            dfvfs_definitions.TYPE_INDICATOR_OS, location=path
+        )
+        file_system = test_analyzer._OpenFileSystem(os_path_spec)
+        self.assertIsNotNone(file_system)
 
 
 if __name__ == "__main__":
