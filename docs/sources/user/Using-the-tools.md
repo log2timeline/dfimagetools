@@ -3,11 +3,11 @@
 dfImageTools provides the following command-line tools for inspecting and
 extracting data from storage media images:
 
-* `extract_data_streams` — extracts file data streams matching one or more filters
-* `list_file_entries` — lists file entry metadata in extended bodyfile format
-* `map_extents` — maps file content and data stream byte extents
-* `recursive_hasher` — calculates SHA-256 hashes for all files in a source
-* `source_analyzer` — analyzes storage media layers, volumes, and file systems
+* **extract_data_streams**, extracts file data streams matching one or more filters
+* **list_file_entries**, lists file entry metadata in extended bodyfile format
+* **map_extents**, maps file content and data stream byte extents
+* **recursive_hasher**, calculates SHA-256 hashes for all files in a source
+* **source_analyzer**, analyzes storage media layers, volumes, and file systems
 
 For the full list of options supported by any tool, pass `-h` or `--help`.
 
@@ -22,12 +22,12 @@ Extracts file data streams from a storage media image into a target directory
 
 At least one filter option is required:
 
-* `--artifact-filters NAMES` — comma-separated forensic artifact definition names
+* `--artifact-filters NAMES`, comma-separated forensic artifact definition names
   (optionally with `--artifact-definitions` or `--custom-artifact-definitions`)
-* `--extension-filter EXTENSIONS` — comma-separated file extensions (e.g. `csv,docx,pst`)
-* `--name-filter NAMES` — comma-separated file names (e.g. `NTUSER.DAT,UsrClass.dat`)
-* `--path PATH` — path of a specific data stream to extract
-* `--time-filter TIME_START_END` — repeatable time range filter formatted as
+* `--extension-filter EXTENSIONS`, comma-separated file extensions (e.g. `csv,docx,pst`)
+* `--name-filter NAMES`, comma-separated file names (e.g. `NTUSER.DAT,UsrClass.dat`)
+* `--path PATH`, path of a specific data stream to extract
+* `--time-filter TIME_START_END`, repeatable time range filter formatted as
   `TIME_VALUE,START_DATE_TIME,END_DATE_TIME`
 
 By default, `extract_data_streams` calculates a SHA-256 hash per data stream,
@@ -52,9 +52,9 @@ Lists metadata of file entries in a storage media image in the
 
 Common options:
 
-* `--artifact-filters NAMES` — restrict output to matching forensic artifact definitions
-* `--no-aliases` — use volume/partition indices (e.g. `/apfs1`) instead of aliases
-* `--use-original-md5` — use the original bodyfile MD5 placeholder format instead of
+* `--artifact-filters NAMES`, restrict output to matching forensic artifact definitions
+* `--no-aliases`, use volume/partition indices (e.g. `/apfs1`) instead of aliases
+* `--use-original-md5`, use the original bodyfile MD5 placeholder format instead of
   human-readable placeholders such as `N/A (skipped)`
 
 Example:
@@ -92,9 +92,9 @@ storage media image.
 
 Common options:
 
-* `--extended-attributes` — include extended attributes
-* `--no-aliases` — use volume/partition indices instead of aliases
-* `--stop-on-error` — stop processing on the first read or hashing error
+* `--extended-attributes`, include extended attributes
+* `--no-aliases`, use volume/partition indices instead of aliases
+* `--stop-on-error`, stop processing on the first read or hashing error
 
 Example:
 
@@ -113,12 +113,12 @@ opening a storage media image with dfVFS-based tools such as Plaso.
 
 Options:
 
-* `--back-end BACK_END` — preferred dfVFS back-end (for example `NTFS`, `EXT`, `FAT`,
+* `--back-end BACK_END`, preferred dfVFS back-end (for example `NTFS`, `EXT`, `FAT`,
   `GPT`, `HFS`, `APM`, or `TSK`)
-* `--no-auto-recurse` — stop after each scan step instead of automatically recursing
+* `--no-auto-recurse`, stop after each scan step instead of automatically recursing
   into nested layers, which helps pinpoint which storage media, volume system, or
   file system layer causes an error
-* `--sector-size SIZE` — number of bytes per sector
+* `--sector-size SIZE`, number of bytes per sector
 
 Example:
 
