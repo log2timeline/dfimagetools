@@ -9,8 +9,40 @@ from dfimagetools import string_escaper
 from tests import test_lib
 
 
+class TestTranslationTable(dict):
+    """Translation table that counts lookups for testing.
+
+    Attributes:
+      number_of_lookups (int): number of characters that were looked up.
+    """
+
+    def __init__(self, translation_table):
+        """Initializes the test translation table.
+
+        Args:
+          translation_table (dict[int, str]): escaped representation per Unicode
+              code point.
+        """
+        super().__init__(translation_table)
+        self.number_of_lookups = 0
+
+    def __getitem__(self, key):
+        """Retrieves the escaped representation of a character.
+
+        Args:
+          key (int): Unicode code point.
+
+        Returns:
+          str: escaped representation.
+        """
+        self.number_of_lookups += 1
+        return super().__getitem__(key)
+
+
 class StringEscaperTest(test_lib.BaseTestCase):
     """Tests for the string escaper."""
+
+    # pylint: disable=protected-access
 
     def testEscapeString(self):
         """Tests the EscapeString function."""
@@ -43,6 +75,24 @@ class StringEscaperTest(test_lib.BaseTestCase):
 
         self.assertEqual(test_escaper.EscapeString("a/b"), "a/b")
         self.assertEqual(test_escaper.EscapeString("a\tb"), "a\\x09b")
+
+    def testEscapeStringSkipsTranslation(self):
+        """Tests the EscapeString function only translates when needed."""
+        for escape_characters, unescaped_string, escaped_strings in (
+            ({"/": "\\/", "\t": "\\x09"}, "file.txt", ("a/b", "a\tb")),
+            ({"\t": "\\x09"}, "a/b", ("a\tb",)),
+        ):
+            test_escaper = string_escaper.StringEscaper(escape_characters)
+            translation_table = TestTranslationTable(test_escaper._translation_table)
+            test_escaper._translation_table = translation_table
+
+            test_escaper.EscapeString(unescaped_string)
+            self.assertEqual(translation_table.number_of_lookups, 0)
+
+            for string in escaped_strings:
+                translation_table.number_of_lookups = 0
+                test_escaper.EscapeString(string)
+                self.assertGreater(translation_table.number_of_lookups, 0)
 
 
 if __name__ == "__main__":
