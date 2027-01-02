@@ -642,6 +642,42 @@ class ExtractDataStreamsTest(test_lib.BaseTestCase):
                 hashes[0]["paths"],
             )
 
+    def testMainExtractIncludeDuplicatesNoHashes(self):
+        """Tests main when duplicates are included and hashes are not generated."""
+        ntfs_image_path = self._GetTestFilePath(["ntfs.vhd"])
+        self._SkipIfPathNotExists(ntfs_image_path)
+
+        artifact_definitions = self._GetTestFilePath(["artifacts"])
+        self._SkipIfPathNotExists(artifact_definitions)
+
+        with test_lib.TempDirectory() as temp_dir:
+            target_path = os.path.join(temp_dir, "target")
+
+            result = self._RunScript(
+                [
+                    "--artifact_filters",
+                    "TestNtfsHardlinks",
+                    "--artifact_definitions",
+                    artifact_definitions,
+                    "--include_duplicates",
+                    "--no_hashes",
+                    "-t",
+                    target_path,
+                    ntfs_image_path,
+                ]
+            )
+            self.assertEqual(0, result.returncode)
+
+            for extracted_path in (
+                os.path.join(target_path, "p1", "file_hardlink1"),
+                os.path.join(target_path, "p1", "testdir1", "testfile1"),
+            ):
+                with open(extracted_path, "rb") as file_object:
+                    self.assertEqual(b"My file \r\n", file_object.read())
+
+            hashes_file_path = os.path.join(target_path, "hashes.json")
+            self.assertFalse(os.path.exists(hashes_file_path))
+
     def testMainExtractNameFilter(self):
         """Tests main when extracting files using a name filter."""
         ntfs_image_path = self._GetTestFilePath(["ntfs.vhd"])
