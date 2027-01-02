@@ -245,6 +245,31 @@ class BodyfileGeneratorTest(test_lib.BaseTestCase):
         self.assertEqual(len(bodyfile_entries), 1)
         self.assertEqual(bodyfile_entries[0], expected_bodyfile_entry)
 
+    def testGetEntriesWithEXTImage(self):
+        """Tests the GetEntries function with an EXT image."""
+        path = self._GetTestFilePath(["image.qcow2"])
+        self._SkipIfPathNotExists(path)
+
+        test_lister = file_entry_lister.FileEntryLister()
+        base_path_specs = test_lister.GetBasePathSpecs(path)
+        file_entries = list(test_lister.ListFileEntries(base_path_specs))
+
+        self.assertEqual(len(file_entries), 6)
+
+        test_bodyfile_generator = bodyfile.BodyfileGenerator(use_original_md5=True)
+
+        for file_entry, path_segments in file_entries:
+            self.assertEqual(
+                file_entry.type_indicator, dfvfs_definitions.TYPE_INDICATOR_EXT
+            )
+            bodyfile_entries = list(
+                test_bodyfile_generator.GetEntries(file_entry, path_segments)
+            )
+            self.assertEqual(len(bodyfile_entries), 1)
+
+            # The attributes are only needed for NTFS file entries.
+            self.assertIsNone(file_entry._attributes)
+
     def testGetEntriesWithNTFSImage(self):
         """Tests the GetEntries function with a NTFS image."""
         path = self._GetTestFilePath(["ntfs.vhd"])
