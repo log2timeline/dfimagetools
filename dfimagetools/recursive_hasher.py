@@ -8,6 +8,7 @@ from dfvfs.lib import errors as dfvfs_errors
 from dfvfs.vfs import ntfs_attribute
 
 from dfimagetools import definitions
+from dfimagetools import string_escaper
 
 
 class RecursiveHasher:
@@ -16,6 +17,8 @@ class RecursiveHasher:
     _ESCAPE_CHARACTERS = {"/": "\\/", ":": "\\:", "\\": "\\\\"}
 
     _ESCAPE_CHARACTERS.update(definitions.NON_PRINTABLE_CHARACTERS)
+
+    _STRING_ESCAPER = string_escaper.StringEscaper(_ESCAPE_CHARACTERS)
 
     # The default read buffer size.
     _READ_BUFFER_SIZE = 16 * 1024 * 1024
@@ -34,7 +37,6 @@ class RecursiveHasher:
           stop_on_error (Optional[bool]): True to stop on error.
         """
         super().__init__()
-        self._escape_characters = str.maketrans(self._ESCAPE_CHARACTERS)
         self._include_extended_attributes = include_extended_attributes
         self._stop_on_error = stop_on_error
 
@@ -57,8 +59,8 @@ class RecursiveHasher:
                 hash_context.update(data)
                 data = file_object.read(self._READ_BUFFER_SIZE)
         except OSError as exception:
-            path_specification_string = path_spec.comparable.translate(
-                self._escape_characters
+            path_specification_string = self._STRING_ESCAPER.EscapeString(
+                path_spec.comparable
             )
             if data_stream_name:
                 error_message = (
@@ -97,8 +99,8 @@ class RecursiveHasher:
         try:
             file_object = file_entry.GetFileObject(data_stream_name=data_stream_name)
         except OSError as exception:
-            path_specification_string = file_entry.path_spec.comparable.translate(
-                self._escape_characters
+            path_specification_string = self._STRING_ESCAPER.EscapeString(
+                file_entry.path_spec.comparable
             )
             error_message = (
                 f"Unable to open path specification:\n{path_specification_string:s} "
@@ -131,12 +133,12 @@ class RecursiveHasher:
         display_path = ""
 
         path_segments = [
-            segment.translate(self._escape_characters) for segment in path_segments
+            self._STRING_ESCAPER.EscapeString(segment) for segment in path_segments
         ]
         display_path = "".join([display_path, "/".join(path_segments)])
 
         if data_stream_name:
-            data_stream_name = data_stream_name.translate(self._escape_characters)
+            data_stream_name = self._STRING_ESCAPER.EscapeString(data_stream_name)
             display_path = ":".join([display_path, data_stream_name])
 
         return display_path or "/"

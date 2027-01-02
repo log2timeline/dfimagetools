@@ -117,6 +117,14 @@ dfimagetools.source\_analyzer module
    :show-inheritance:
    :undoc-members:
 
+dfimagetools.string\_escaper module
+-----------------------------------
+
+.. automodule:: dfimagetools.string_escaper
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 dfimagetools.windows\_registry module
 -------------------------------------
 

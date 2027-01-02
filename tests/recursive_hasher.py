@@ -275,6 +275,10 @@ class RecursiveHasherTest(test_lib.BaseTestCase):
             test_hasher._GetDisplayPath(["", "a:b", "c/d"], "stream:1"),
             "/a\\:b/c\\/d:stream\\:1",
         )
+        self.assertEqual(
+            test_hasher._GetDisplayPath(["", "a\\b", "c|d", "e\tf"], None),
+            "/a\\\\b/c|d/e\\x09f",
+        )
 
     def testCalculateHashesFileEntry(self):
         """Tests the CalculateHashesFileEntry function on ntfs.vhd."""

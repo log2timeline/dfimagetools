@@ -8,6 +8,7 @@ from dfvfs.lib import definitions as dfvfs_definitions
 from dfvfs.vfs import ntfs_attribute as dfvfs_ntfs_attribute
 
 from dfimagetools import definitions
+from dfimagetools import string_escaper
 
 
 class BodyfileGenerator:
@@ -16,6 +17,8 @@ class BodyfileGenerator:
     _ESCAPE_CHARACTERS = {"/": "\\/", ":": "\\:", "\\": "\\\\", "|": "\\|"}
 
     _ESCAPE_CHARACTERS.update(definitions.NON_PRINTABLE_CHARACTERS)
+
+    _STRING_ESCAPER = string_escaper.StringEscaper(_ESCAPE_CHARACTERS)
 
     _FILE_TYPES = {
         0x1000: "p",
@@ -83,7 +86,6 @@ class BodyfileGenerator:
               instead of a more human readable variant should be used.
         """
         super().__init__()
-        self._escape_characters = str.maketrans(self._ESCAPE_CHARACTERS)
         self._mode_strings = {}
         self._root_file_entry_identifier = None
         self._use_original_md5 = use_original_md5
@@ -282,7 +284,7 @@ class BodyfileGenerator:
             md5_string = "N/A (skipped)"
 
         path_segments = [
-            (segment or "").translate(self._escape_characters)
+            self._STRING_ESCAPER.EscapeString(segment or "")
             for segment in path_segments
         ]
         file_entry_name_value = "/".join(path_segments) or "/"
@@ -300,7 +302,7 @@ class BodyfileGenerator:
                 path_segments = file_entry.link.split("\\")
 
                 escaped_segments = [
-                    segment.translate(self._escape_characters)
+                    self._STRING_ESCAPER.EscapeString(segment)
                     for segment in path_segments[1:]
                     if segment and segment != "."
                 ]
@@ -311,7 +313,7 @@ class BodyfileGenerator:
                 path_segments = file_entry.link.split("/")
 
                 escaped_segments = [
-                    segment.translate(self._escape_characters)
+                    self._STRING_ESCAPER.EscapeString(segment)
                     for index, segment in enumerate(path_segments)
                     if (index == 0 or segment) and segment != "."
                 ]
@@ -338,7 +340,7 @@ class BodyfileGenerator:
         )
         for data_stream in file_entry.data_streams:
             if data_stream.name:
-                data_stream_name = data_stream.name.translate(self._escape_characters)
+                data_stream_name = self._STRING_ESCAPER.EscapeString(data_stream.name)
                 data_stream_name_value = ":".join(
                     [file_entry_name_value, data_stream_name]
                 )

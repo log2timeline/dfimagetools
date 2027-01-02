@@ -24,6 +24,13 @@ class BodyfileGeneratorTest(test_lib.BaseTestCase):
 
     # pylint: disable=protected-access
 
+    def testStringEscaper(self):
+        """Tests the string escaper of the bodyfile generator."""
+        escaped_string = bodyfile.BodyfileGenerator._STRING_ESCAPER.EscapeString(
+            "a/b:c\\d|e"
+        )
+        self.assertEqual(escaped_string, "a\\/b\\:c\\\\d\\|e")
+
     def testGetModeString(self):
         """Tests the _GetModeString function."""
         test_bodyfile_generator = bodyfile.BodyfileGenerator()
