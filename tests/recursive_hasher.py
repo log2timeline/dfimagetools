@@ -199,6 +199,30 @@ class _FakeNTFSAttribute(ntfs_attribute.NTFSAttribute):
         self.name = "ntfs_attr"
 
 
+class _TestRecursiveHasher(recursive_hasher.RecursiveHasher):
+    """Recursive hasher that keeps track of the lookup paths."""
+
+    def __init__(self):
+        """Initializes a recursive hasher."""
+        super().__init__()
+        self.lookup_paths = []
+
+    def _GetLookupPath(self, file_entry, path_segments):
+        """Retrieves a path to look up in the paths to ignore.
+
+        Args:
+          file_entry (dfvfs.FileEntry): file entry.
+          path_segments (list[str]): path segments of the full path of the file
+              entry.
+
+        Returns:
+          tuple[str]: lookup path represented as a tuple of path segments.
+        """
+        lookup_path = super()._GetLookupPath(file_entry, path_segments)
+        self.lookup_paths.append(lookup_path)
+        return lookup_path
+
+
 class RecursiveHasherTest(test_lib.BaseTestCase):
     """Tests for the recursive hasher."""
 
@@ -280,6 +304,21 @@ class RecursiveHasherTest(test_lib.BaseTestCase):
             "/a\\\\b/c|d/e\\x09f",
         )
 
+    def testGetLookupPath(self):
+        """Tests the _GetLookupPath function."""
+        test_hasher = recursive_hasher.RecursiveHasher()
+
+        file_entry = _FakeFileEntry(location="/dir/file.txt")
+        lookup_path = test_hasher._GetLookupPath(
+            file_entry, ["", "p1", "dir", "file.txt"]
+        )
+        self.assertEqual(lookup_path, ("dir", "file.txt"))
+
+        # Without location the path segments are used.
+        file_entry = _FakeFileEntry(location=None)
+        lookup_path = test_hasher._GetLookupPath(file_entry, ["", "dir", "file.txt"])
+        self.assertEqual(lookup_path, ("dir", "file.txt"))
+
     def testCalculateHashesFileEntry(self):
         """Tests the CalculateHashesFileEntry function on ntfs.vhd."""
         path = self._GetTestFilePath(["ntfs.vhd"])
@@ -287,7 +326,7 @@ class RecursiveHasherTest(test_lib.BaseTestCase):
 
         test_lister = file_entry_lister.FileEntryLister()
         base_path_specs = test_lister.GetBasePathSpecs(path)
-        test_hasher = recursive_hasher.RecursiveHasher()
+        test_hasher = _TestRecursiveHasher()
 
         hash_values = {}
         for file_entry, path_segments in test_lister.ListFileEntries(base_path_specs):
@@ -305,6 +344,25 @@ class RecursiveHasherTest(test_lib.BaseTestCase):
         self.assertEqual(
             hash_values.get("/p1/testdir1/testfile1"),
             "030a89d2fee52cf92a303025ea17ac1b9b1f37a4ce7d83f856c9504ae1678d1a",
+        )
+
+        # The lookup path is only determined for the $Bad data stream.
+        self.assertEqual(test_hasher.lookup_paths, [("$BadClus",)])
+
+    def testCalculateHashesFileEntryWithBadDataStreamOfOtherFile(self):
+        """Tests CalculateHashesFileEntry with a $Bad data stream of another file."""
+        data = b"hello world"
+        file_entry = _FakeFileEntry(
+            location="/dir/$BadClus",
+            data_streams=[_FakeDataStream("$Bad")],
+            file_objects={"$Bad": io.BytesIO(data)},
+        )
+        test_hasher = recursive_hasher.RecursiveHasher()
+        results = list(
+            test_hasher.CalculateHashesFileEntry(file_entry, ["", "dir", "$BadClus"])
+        )
+        self.assertEqual(
+            results, [("/dir/$BadClus:$Bad", hashlib.sha256(data).hexdigest())]
         )
 
     def testCalculateHashesFileEntryWithoutLocationAndWithErrors(self):

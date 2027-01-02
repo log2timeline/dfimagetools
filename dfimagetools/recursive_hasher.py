@@ -23,10 +23,9 @@ class RecursiveHasher:
     # The default read buffer size.
     _READ_BUFFER_SIZE = 16 * 1024 * 1024
 
-    # List of tuples that contain:
-    #    tuple: full path represented as a tuple of path segments
-    #    str: data stream name
-    _PATHS_TO_IGNORE = frozenset([(("$BadClus",), "$Bad")])
+    # Paths to ignore per data stream name, where a path is represented as a tuple
+    # of path segments.
+    _PATHS_TO_IGNORE = {"$Bad": frozenset([("$BadClus",)])}
 
     def __init__(self, include_extended_attributes=False, stop_on_error=False):
         """Initializes a recursive hasher.
@@ -143,6 +142,24 @@ class RecursiveHasher:
 
         return display_path or "/"
 
+    def _GetLookupPath(self, file_entry, path_segments):
+        """Retrieves a path to look up in the paths to ignore.
+
+        Args:
+          file_entry (dfvfs.FileEntry): file entry.
+          path_segments (list[str]): path segments of the full path of the file
+              entry.
+
+        Returns:
+          tuple[str]: lookup path represented as a tuple of path segments.
+        """
+        location = getattr(file_entry.path_spec, "location", None)
+        if location:
+            file_system = file_entry.GetFileSystem()
+            return tuple(file_system.SplitPath(location))
+
+        return tuple(path_segments[1:])
+
     def CalculateHashesFileEntry(self, file_entry, path_segments):
         """Recursively calculates hashes starting with the file entry.
 
@@ -153,19 +170,16 @@ class RecursiveHasher:
         Yields:
           tuple[str, str]: display path and hash value.
         """
-        file_system = file_entry.GetFileSystem()
-        location = getattr(file_entry.path_spec, "location", None)
-        if location:
-            lookup_path = tuple(file_system.SplitPath(location))
-        else:
-            lookup_path = tuple(path_segments[1:])
-
         data_stream_name = None
 
         try:
             for data_stream in file_entry.data_streams:
                 data_stream_name = data_stream.name
-                if (lookup_path, data_stream_name) in self._PATHS_TO_IGNORE:
+                if (
+                    data_stream_name in self._PATHS_TO_IGNORE
+                    and self._GetLookupPath(file_entry, path_segments)
+                    in self._PATHS_TO_IGNORE[data_stream_name]
+                ):
                     hash_value = "N/A (skipped)"
                 else:
                     hash_value = self._CalculateHashFileEntry(
