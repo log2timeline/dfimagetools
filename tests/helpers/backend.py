@@ -2,9 +2,12 @@
 """Tests for the dfVFS back-end helper functions."""
 
 import unittest
+import warnings
 
 from dfvfs.lib import definitions as dfvfs_definitions
 
+from dfimagetools import helpers
+from dfimagetools import scripts
 from dfimagetools.helpers import backend
 
 from tests import test_lib
@@ -104,6 +107,19 @@ class SetDFVFSBackEndTest(test_lib.BaseTestCase):
             dfvfs_definitions.PREFERRED_NTFS_BACK_END,
             dfvfs_definitions.TYPE_INDICATOR_NTFS,
         )
+
+    def testSetDFVFSBackEndDeprecated(self):
+        """Tests the deprecated SetDFVFSBackEnd functions."""
+        for module in (helpers, scripts):
+            backend.SetDFVFSBackEnd("EXT")
+
+            with warnings.catch_warnings(record=True):
+                module.SetDFVFSBackEnd("TSK")
+
+            self.assertEqual(
+                dfvfs_definitions.PREFERRED_EXT_BACK_END,
+                dfvfs_definitions.TYPE_INDICATOR_TSK,
+            )
 
 
 if __name__ == "__main__":

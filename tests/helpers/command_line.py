@@ -94,9 +94,14 @@ class CommandLineHelpersTest(test_lib.BaseTestCase):
         with self.assertRaises(RuntimeError):
             command_line.ParseStorageMediaImageCLIArguments(options)
 
-        # Non-string key_data triggers TypeError -> RuntimeError.
+        # Key data with non-hexadecimal digits.
         options = argparse.Namespace(credentials=["key_data:zz"])
-        with self.assertRaises((RuntimeError, ValueError)):
+        with self.assertRaises(RuntimeError):
+            command_line.ParseStorageMediaImageCLIArguments(options)
+
+        # Key data with an odd number of hexadecimal digits.
+        options = argparse.Namespace(credentials=["key_data:abc"])
+        with self.assertRaises(RuntimeError):
             command_line.ParseStorageMediaImageCLIArguments(options)
 
 
