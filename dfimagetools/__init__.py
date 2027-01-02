@@ -1,3 +1,3 @@
 """Collection of tools to process storage media images."""
 
-__version__ = "20261229"
+__version__ = "20270102"
